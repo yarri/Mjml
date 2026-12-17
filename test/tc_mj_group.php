@@ -68,9 +68,6 @@ class TcMjGroup extends TcBase {
 	function test_raw_sibling_does_not_affect_column_width(){
 		// A sibling mj-raw inside mj-group must not count towards width-splitting: this
 		// lone column should still get the full 100% width, not 50%.
-		// Note: a pre-existing, unrelated whitespace quirk in mj-column's gutter-table
-		// rendering (nested inside a group) breaks assertHtmlEquals() for this exact
-		// nesting even without mj-raw involved, so only the width class is checked here.
 		$src = '
 			<mjml>
 				<mj-body>
@@ -86,5 +83,7 @@ class TcMjGroup extends TcBase {
 		$html = Yarri\Mjml::Mjml2Html($src);
 		$this->assertStringContains('mj-column-per-100', $html);
 		$this->assertStringNotContains('mj-column-per-50', $html);
+		$html_node = $this->_mjml_node($src);
+		$this->assertHtmlEquals($html_node, $html);
 	}
 }
