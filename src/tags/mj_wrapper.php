@@ -10,6 +10,9 @@ class MjWrapper extends MjSection {
 		$wrapper = $this;
 
 		return $this->renderChildren(function($component) use ($containerWidth, $wrapper){
+			if($component->isRawElement()){
+				return $component->render();
+			}
 			return "
 			<!--[if mso | IE]>
 				<tr>

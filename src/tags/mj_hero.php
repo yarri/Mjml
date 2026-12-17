@@ -146,6 +146,9 @@ class MjHero extends _Tag {
 
 		$hero = $this;
 		$renderedChildren = $this->renderChildren(function($component) use ($hero){
+			if($component->isRawElement()){
+				return $component->render();
+			}
 			$tdAttrs = $component->htmlAttributes([
 				'align' => $component->getAttribute('align'),
 				'background' => $component->getAttribute('container-background-color'),

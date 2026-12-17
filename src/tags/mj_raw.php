@@ -9,6 +9,8 @@ class MjRaw extends _Tag {
 		'position' => 'enum(file-start)',
 	];
 
+	static $rawElement = true;
+
 	function render(){
 		return $this->getContent();
 	}

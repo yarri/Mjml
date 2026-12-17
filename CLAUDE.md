@@ -71,6 +71,9 @@ Implemented in `parser.php::_buildTag()`:
 $attributes = array_merge($globalAttrs, $tagAttrs, $classAttrs, $attributes);
 ```
 
+### Raw elements (mj-raw) inside container components
+`_Tag::$rawElement` (default `false`, overridden to `true` in `MjRaw`) + `_Tag::isRawElement()` mirror JS's `Component.isRawElement()` / static `rawElement`. Container components whose `renderChildren()` callback normally wraps each child in a `<tr><td>...</td></tr>` (or an Outlook-only conditional-comment equivalent) — `mj-column`, `mj-section`, `mj-wrapper`, `mj-group`, `mj-hero` — must check `$component->isRawElement()` first and, if true, return `$component->render()` directly, unwrapped. Skipping this check nests `mj-raw`'s own `<tr>`/`<td>` markup one level too deep (`<td>` > `<tr><td>...` with no enclosing `<table>`), which is invalid HTML; it silently "works" in plain string output, but a real HTML parser (e.g. `CssInliner`'s `DOMDocument`, or a mail client) will foster-parent it and corrupt the structure.
+
 ### mj-html-attributes
 Post-processing via DOMDocument + XPath. CSS selectors (`.class`, `.a.b`, `.a .b`) are converted to XPath in `Parser::_cssToXPath()`. Conditional comments (`<!--[if ...]-->`) survive processing.
 

@@ -13,6 +13,15 @@ class _Tag {
 
 	static $defaultAttributes = [];
 
+	// Set to true in MjRaw: container components (mj-column, mj-section, mj-wrapper,
+	// mj-group, mj-hero) must render raw children directly, without their usual
+	// wrapping tr/td — mirrors JS Component.isRawElement() / static rawElement.
+	static $rawElement = false;
+
+	function isRawElement(){
+		return (bool)static::$rawElement;
+	}
+
 	public $props = [
 		"nonRawSiblings" => 1,
 		"children" => [],

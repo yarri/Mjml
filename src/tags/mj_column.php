@@ -255,6 +255,9 @@ class MjColumn extends _Tag {
 		]);
 
 		$renderedChildren = $this->renderChildren(function($component){
+			if($component->isRawElement()){
+				return $component->render();
+			}
 			$tdAttrs = $component->htmlAttributes([
 				'align' => $component->getAttribute('align'),
 				'class' => $component->getAttribute('css-class'),

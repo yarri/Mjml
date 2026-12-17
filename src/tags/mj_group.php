@@ -135,6 +135,10 @@ class MjGroup extends _Tag {
 			// Set mobileWidth so columns inside a group use their actual width on mobile
 			$component->attributes['mobileWidth'] = 'mobileWidth';
 
+			if($component->isRawElement()){
+				return $component->render();
+			}
+
 			$elementWidth = $group->_getElementWidth($component, $containerWidth, $nonRawSiblings, $groupWidth);
 
 			$tdAttrs = $component->htmlAttributes([

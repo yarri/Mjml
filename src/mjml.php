@@ -59,6 +59,13 @@ class Mjml {
 			$html = strtr($html,$replaces_for_malformations);
 		}
 
+		// Apply CSS inlining from <mj-style inline="inline"> (PHP port of juice, as used by mjml-core).
+		// Must run after the strtr() substitution above: malformed/mj-raw content is still a placeholder
+		// string at the end of Parser::parse(), so inlining it there could never match real elements.
+		if(!empty($parser->globalData->inlineStyle)){
+			$html = \Yarri\Mjml\Core\Lib\CssInliner::inline($html, $parser->globalData->inlineStyle);
+		}
+
 		// HTML Fix: Reconstructing Void Elements
 		// <br></br> -> <br/>
 		$void_elements = join("|",[

@@ -212,6 +212,9 @@ class MjSection extends _Tag {
 	function renderWrappedChildren(){
 		$section = $this;
 		$wrappedChildren = $this->renderChildren(function($component) use ($section){
+			if($component->isRawElement()){
+				return $component->render();
+			}
 			return "
 			<!--[if mso | IE]><td {$component->htmlAttributes([
 				'align' => $component->getAttribute('align'),

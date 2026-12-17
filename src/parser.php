@@ -5,6 +5,7 @@ class Parser {
 
 	protected $head;
 	protected $body;
+	public $globalData;
 
 	function __construct(\XMole $head, \XMole $body){
 		$this->head = $head;
@@ -13,6 +14,7 @@ class Parser {
 
 	function parse(){
 		$globalData = new \Yarri\Mjml\GlobalData();
+		$this->globalData = $globalData;
 		$this->_processHead($this->head, $globalData);
 		$body_tag = $this->_buildTag($this->body, null, 1, $globalData);
 		$out = $body_tag->render();
@@ -43,11 +45,6 @@ class Parser {
 			'headStyle' => $globalData->headStyle,
 			'componentsHeadStyle' => $globalData->componentsHeadStyle,
 		]);
-
-		// Apply CSS inlining from <mj-style inline="inline"> (PHP port of juice, as used by mjml-core)
-		if(!empty($globalData->inlineStyle)){
-			$out = \Yarri\Mjml\Core\Lib\CssInliner::inline($out, $globalData->inlineStyle);
-		}
 
 		$out = \Yarri\Mjml\Skeleton::mergeOutlookConditionals($out);
 
