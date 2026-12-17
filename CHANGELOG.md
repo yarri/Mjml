@@ -1,6 +1,10 @@
 # Change Log
 All notable changes to Yarri\Mjml will be documented in this file.
 
+## [0.3] 2026-12-17
+
+* 5a9d243 - Add mj-style inline="inline" support (CSS inlining)
+
 ## [0.2.2] 2026-06-04
 
 * 7480ca1 - HTML Fix: Reconstructing Void Elements
