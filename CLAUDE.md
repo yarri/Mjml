@@ -31,12 +31,12 @@ src/core/lib/         — Helpers (widthParser, etc.) ported from JS
 3. `Parser::parse()` — recursively walks the tree; for each `mj-*` element creates an instance of the corresponding PHP class
 4. Each tag implements `render()` → returns an HTML string
 5. `Skeleton::render()` — wraps the output in a complete HTML document
-6. Post-processing: `mj-html-attributes` (DOMDocument), mergeOutlookConditionals
+6. Post-processing: CSS inlining (`mj-style inline="inline"`, `CssInliner`), `mj-html-attributes` (DOMDocument), mergeOutlookConditionals
 
 ## Implemented components
 
 ### Head
-`mj-title`, `mj-preview`, `mj-font`, `mj-breakpoint`, `mj-style`, `mj-attributes` (including `mj-all` and `mj-class`), `mj-html-attributes`
+`mj-title`, `mj-preview`, `mj-font`, `mj-breakpoint`, `mj-style` (including `inline="inline"`), `mj-attributes` (including `mj-all` and `mj-class`), `mj-html-attributes`
 
 ### Body
 `mj-body`, `mj-section`, `mj-column`, `mj-wrapper`, `mj-group`, `mj-hero`, `mj-text`, `mj-image`, `mj-button`, `mj-divider`, `mj-spacer`, `mj-table`, `mj-raw`, `mj-social` + `mj-social-element`, `mj-navbar` + `mj-navbar-link`, `mj-accordion` + `mj-accordion-element` + `mj-accordion-title` + `mj-accordion-text`, `mj-carousel` + `mj-carousel-image`
@@ -73,6 +73,16 @@ $attributes = array_merge($globalAttrs, $tagAttrs, $classAttrs, $attributes);
 
 ### mj-html-attributes
 Post-processing via DOMDocument + XPath. CSS selectors (`.class`, `.a.b`, `.a .b`) are converted to XPath in `Parser::_cssToXPath()`. Conditional comments (`<!--[if ...]-->`) survive processing.
+
+### mj-style inline="inline" (CSS inlining)
+`src/core/lib/css_inliner.php` — `CssInliner`, a PHP port of the "juice" library used by `mjml-core` (`globalData.inlineStyle` → `juice(content, {applyStyleTags:false, extraCss, removeStyleTags:false, insertPreservedExtraCss:false})`).
+
+- `<mj-style inline="inline">` content is collected into `GlobalData::$inlineStyle` (separate from `$style`, which still goes into the `<head><style>` block). `parser.php::parse()` calls `CssInliner::inline($out, $globalData->inlineStyle)` right after `Skeleton::render()`, before `mergeOutlookConditionals()` — same order as mjml-core.
+- CSS is parsed into selector/declaration rules (at-rules like `@media` are dropped entirely — matches `insertPreservedExtraCss:false`, so they never reach the output). Each selector is compiled to an XPath expression and a `[id, class, tag]` specificity vector, mirroring juice's `Selector#specificity()`.
+- Supported selectors: tag, `*`, `#id`, `.class` (repeatable), `[attr]`/`[attr=val]`/`[attr~=val]`/`[attr^=val]`/`[attr$=val]`/`[attr*=val]`/`[attr|=val]`, `:not(simple-selector)`, descendant (` `) and child (`>`) combinators, comma lists. Unsupported (selector skipped, matching juice's "invalid selector" fallback): sibling combinators (`+`, `~`), pseudo-classes other than `:not`, pseudo-elements. `:hover`/`:active`/`:focus`/`:visited`/`:link` are recognised and intentionally skipped (`juice.ignoredPseudos`).
+- Cascade resolution per element/property mirrors `Property.compareFunc`: vector `[inlineFlag + importantBump, id, class, tag, declarationOrder]`, compared lexicographically; existing `style=""` is seeded as a rule with `inlineFlag=1`, so it beats normal external rules but loses to `!important` ones. Final property order in the output `style=""` is ascending by that vector (least specific first), same as juice.
+- **Replicated JS quirk**: because juice reparses/reserializes the *whole* document via cheerio, any element elsewhere in the doc with an empty attribute value (`style=""`) gets serialized as a bare attribute (`style`, no `=""`) — but only outside HTML comments (Outlook conditionals keep their literal text untouched). `CssInliner::_stripEmptyAttrs()` replicates this after `DOMDocument::saveHTML()`. Only happens when CSS inlining actually runs (same condition as in JS).
+- `_getElementContent()` content is run through `(string)$element`, which (XMole quirk) HTML-entity-escapes quotes even in plain text (e.g. `"` → `&quot;`). CSS is not HTML, so `parser.php` decodes mj-style content with `html_entity_decode(..., ENT_QUOTES | ENT_XML1)` before storing it (affects both `$style` and `$inlineStyle` — e.g. `font-family: "Arial"` must stay literal).
 
 ### Malformed HTML in content tags
 Tags `mj-text`, `mj-button`, `mj-accordion-title`, `mj-accordion-text`, `mj-table`, `mj-raw`, `mj-social-element`, `mj-navbar-link` may contain invalid XML (e.g. `<br>` without closing). Solution in `Mjml2Html()`:
@@ -112,7 +122,7 @@ Some PHP behaviour intentionally replicates Node.js implementation bugs to produ
 - `test/tc_base.php` — base class with `assertHtmlEquals()` and `_mjml_node()`
 - `assertHtmlEquals($expected, $actual)` — compares the body part of HTML via XMole (XML parser); normalizes whitespace, `&`, and random IDs
 - `_mjml_node($src)` — runs Node.js MJML on the input and returns HTML for comparison
-- XMole is an expat-based XML parser — **does not tolerate bare `&`** (must be `&amp;`) and **HTML named entities** (`&copy;` → use `&#169;`)
+- XMole is an expat-based XML parser — **does not tolerate bare `&`** (must be `&amp;`), **HTML named entities** (`&copy;` → use `&#169;`), or **bare/valueless attributes** (e.g. `style` with no `=""`, produced by CSS inlining — see above); `_compare_html()` re-quotes those (`attr` → `attr=""`) before parsing, quote-aware so it doesn't touch text inside already-quoted attribute values
 
 ## Dependencies
 

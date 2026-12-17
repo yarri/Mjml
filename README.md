@@ -47,7 +47,7 @@ $html = Yarri\Mjml::Mjml2Html($mjml);
 | `mj-preview` | Adds a preview text (hidden preheader) |
 | `mj-font` | Imports a web font (only if used in `font-family`) |
 | `mj-breakpoint` | Sets the responsive breakpoint width (default: 480px) |
-| `mj-style` | Injects custom CSS into the `<head>` |
+| `mj-style` | Injects custom CSS into the `<head>`; with `inline="inline"`, the CSS is inlined into matching elements' `style` attributes instead |
 | `mj-attributes` | Sets default attribute values for components (`mj-all` applies to all) |
 | `mj-html-attributes` | Injects custom HTML attributes into rendered elements by CSS class selector |
 

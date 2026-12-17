@@ -10,6 +10,7 @@ class GlobalData {
 	public $preview = '';
 	public $fonts = [];
 	public $style = [];
+	public $inlineStyle = []; // raw CSS from <mj-style inline="inline">, applied via CssInliner post-processing
 	public $headStyle = []; // map[componentName => callable($breakpoint)] — deduplicated per component type
 	public $componentsHeadStyle = []; // array of callables — per-instance (carousel, etc.)
 	public $headRaw = [];

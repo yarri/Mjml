@@ -44,6 +44,11 @@ class Parser {
 			'componentsHeadStyle' => $globalData->componentsHeadStyle,
 		]);
 
+		// Apply CSS inlining from <mj-style inline="inline"> (PHP port of juice, as used by mjml-core)
+		if(!empty($globalData->inlineStyle)){
+			$out = \Yarri\Mjml\Core\Lib\CssInliner::inline($out, $globalData->inlineStyle);
+		}
+
 		$out = \Yarri\Mjml\Skeleton::mergeOutlookConditionals($out);
 
 		// Apply mj-html-attributes: inject custom HTML attributes by CSS selector
@@ -84,8 +89,15 @@ class Parser {
 					break;
 
 				case 'mj-style':
-					$css = $this->_getElementContent($child);
-					$globalData->style[] = $css;
+					// _getElementContent() returns text as serialized by XMole, which re-escapes
+					// XML entities (incl. quotes) even outside of attribute context; CSS is not
+					// HTML, so undo that escaping (e.g. font-family: "Arial" must stay literal).
+					$css = html_entity_decode($this->_getElementContent($child), ENT_QUOTES | ENT_XML1);
+					if(isset($attrs['inline']) && $attrs['inline'] === 'inline'){
+						$globalData->inlineStyle[] = $css;
+					}else{
+						$globalData->style[] = $css;
+					}
 					break;
 
 				case 'mj-attributes':
