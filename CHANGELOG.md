@@ -1,6 +1,10 @@
 # Change Log
 All notable changes to Yarri\Mjml will be documented in this file.
 
+## [0.3.1] 2026-12-17
+
+* f88f62c - Fix mj-style inline="inline" with malformed and raw content
+
 ## [0.3] 2026-12-17
 
 * 5a9d243 - Add mj-style inline="inline" support (CSS inlining)
