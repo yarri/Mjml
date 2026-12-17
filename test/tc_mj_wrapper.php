@@ -43,4 +43,23 @@ class TcMjWrapper extends TcBase {
 		$html_node = $this->_mjml_node($src);
 		$this->assertHtmlEquals($html_node, $html);
 	}
+
+	function test_raw_child_not_wrapped_in_outlook_tr_td(){
+		// A direct mj-raw child must not get the usual Outlook-only
+		// <!--[if mso | IE]><tr><td>...</td></tr><![endif]--> wrapper.
+		$src = '
+			<mjml>
+				<mj-body>
+					<mj-wrapper>
+						<mj-raw><tr><td class="raw-cell">raw row</td></tr></mj-raw>
+					</mj-wrapper>
+				</mj-body>
+			</mjml>
+		';
+		$html = Yarri\Mjml::Mjml2Html($src);
+		$this->assertStringContains('<tr><td class="raw-cell">raw row</td></tr>', $html);
+		$this->assertStringNotContains('<!--[if mso | IE]><tr><td', $html);
+		$html_node = $this->_mjml_node($src);
+		$this->assertHtmlEquals($html_node, $html);
+	}
 }

@@ -47,4 +47,27 @@ class TcMjRaw extends TcBase {
 		$this->assertStringContains('<!-- header -->', $html_node);
 		$this->assertHtmlEquals($html_node, $html);
 	}
+
+	function test_not_wrapped_in_extra_tr_td_inside_column(){
+		// mj-column wraps every other child in <tr><td>...</td></tr>, but mj-raw's own
+		// content (here a <tr><td>) must be emitted directly: wrapping it again would nest
+		// a <tr> straight inside that <td>, with no <table> in between — invalid HTML that
+		// a real HTML parser (or an email client) silently "fixes" by moving nodes around.
+		$src = '
+			<mjml>
+				<mj-body>
+					<mj-section>
+						<mj-column>
+							<mj-text>intro</mj-text>
+							<mj-raw><tr><td class="raw-cell">raw row</td></tr></mj-raw>
+						</mj-column>
+					</mj-section>
+				</mj-body>
+			</mjml>
+		';
+		$html = Yarri\Mjml::Mjml2Html($src);
+		$this->assertStringContains('<tr><td class="raw-cell">raw row</td></tr>', $html);
+		$html_node = $this->_mjml_node($src);
+		$this->assertHtmlEquals($html_node, $html);
+	}
 }

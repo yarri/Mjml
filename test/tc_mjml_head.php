@@ -266,4 +266,37 @@ class TcMjmlHead extends TcBase {
 		$html_node = $this->_mjml_node($src);
 		$this->assertHtmlEquals($html_node, $html);
 	}
+
+	function test_style_inline_reaches_malformed_content(){
+		// mj-text/mj-table content that fails strict XML parsing (e.g. an unclosed <br>) is
+		// pulled out and replaced with a placeholder before parsing, then restored via strtr()
+		// at the very end of Mjml2Html(). CSS inlining must run after that restoration, or it
+		// never sees the real markup and silently fails to style it.
+		$src = '
+			<mjml>
+				<mj-head>
+					<mj-style inline="inline">
+						.test { color: green; font-weight: bold; }
+					</mj-style>
+				</mj-head>
+				<mj-body>
+					<mj-section>
+						<mj-column>
+							<mj-text><p class="test">unclosed<br>break</p></mj-text>
+							<mj-table><tr><td class="test">table<br>cell</td></tr></mj-table>
+						</mj-column>
+					</mj-section>
+				</mj-body>
+			</mjml>
+		';
+		$html = Yarri\Mjml::Mjml2Html($src);
+		$this->assertStringContains('<p class="test" style="color: green; font-weight: bold;">unclosed<br>break</p>', $html);
+		$this->assertStringContains('<td class="test" style="color: green; font-weight: bold;">table<br>cell</td>', $html);
+
+		// Unclosed <br> makes this content invalid XML, so it can't go through assertHtmlEquals()
+		// (XMole can't parse it) — same limitation as test/tc_issue_malformations_in_content_tags.php.
+		$html_node = $this->_mjml_node($src);
+		$this->assertStringContains('<p class="test" style="color: green; font-weight: bold;">unclosed<br>break</p>', $html_node);
+		$this->assertStringContains('style="color: green; font-weight: bold;">table<br>cell</td>', $html_node);
+	}
 }

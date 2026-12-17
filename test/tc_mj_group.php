@@ -43,4 +43,28 @@ class TcMjGroup extends TcBase {
 		$html_node = $this->_mjml_node($src);
 		$this->assertHtmlEquals($html_node, $html);
 	}
+
+	function test_raw_child_not_wrapped_in_outlook_td(){
+		// A direct mj-raw child of mj-group must not get the usual Outlook-only
+		// <!--[if mso | IE]><td>...<![endif]--> wrapper that column children get.
+		// (Note: only tested with mj-raw as the group's sole child — a column sibling
+		// is a separate, still-open issue: nonRawSiblings currently counts mj-raw as a
+		// column for width-splitting purposes, which it should not.)
+		$src = '
+			<mjml>
+				<mj-body>
+					<mj-section>
+						<mj-group>
+							<mj-raw><tr><td class="raw-cell">raw row</td></tr></mj-raw>
+						</mj-group>
+					</mj-section>
+				</mj-body>
+			</mjml>
+		';
+		$html = Yarri\Mjml::Mjml2Html($src);
+		$this->assertStringContains('<tr><td class="raw-cell">raw row</td></tr>', $html);
+		$this->assertStringNotContains('<!--[if mso | IE]><td', $html);
+		$html_node = $this->_mjml_node($src);
+		$this->assertHtmlEquals($html_node, $html);
+	}
 }
