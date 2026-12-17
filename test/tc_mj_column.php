@@ -134,4 +134,24 @@ class TcMjColumn extends TcBase {
 		$html_node = $this->_mjml_node($src);
 		$this->assertHtmlEquals($html_node, $html);
 	}
+
+	function test_raw_sibling_does_not_affect_width(){
+		// A sibling mj-raw must not count towards width-splitting: this lone column
+		// should still get the full 100% width, not 50% (as if it had a real column sibling).
+		$src = '
+			<mjml>
+				<mj-body>
+					<mj-section>
+						<mj-column><mj-text>Col A</mj-text></mj-column>
+						<mj-raw><tr><td>raw row</td></tr></mj-raw>
+					</mj-section>
+				</mj-body>
+			</mjml>
+		';
+		$html = Yarri\Mjml::Mjml2Html($src);
+		$this->assertStringContains('mj-column-per-100', $html);
+		$this->assertStringNotContains('mj-column-per-50', $html);
+		$html_node = $this->_mjml_node($src);
+		$this->assertHtmlEquals($html_node, $html);
+	}
 }

@@ -214,11 +214,20 @@ class Parser {
 	}
 
 	/**
+	 * Whether the given mj-* tag name resolves to a "raw" component (static $rawElement = true,
+	 * currently only mj-raw) — such children are excluded from sibling width-splitting counts.
+	 */
+	function _isRawElementTag($tag_name){
+		$tag_class = "Yarri\\Mjml\\Tags\\" . Utils::camelize(str_replace('-', '_', $tag_name));
+		return class_exists($tag_class) && $tag_class::$rawElement;
+	}
+
+	/**
 	 * Recursively build a tag object tree with proper context propagation.
 	 *
 	 * @param \XMole $element
 	 * @param object|null $context  Context object (with containerWidth) from parent
-	 * @param int $nonRawSiblings   How many mj-* siblings this element has (including itself)
+	 * @param int $nonRawSiblings   How many non-raw mj-* siblings this element has (including itself if non-raw)
 	 * @return \Yarri\Mjml\Tags\_Tag
 	 */
 	function _buildTag(\XMole $element, $context = null, $nonRawSiblings = 1, $globalData = null){
@@ -281,13 +290,18 @@ class Parser {
 
 		// Get the context this tag provides to its children
 		$child_context = $tag_obj->getChildContext();
-		$child_count = count($children_elements);
+		// Raw children (mj-raw) don't count towards width-splitting between siblings
+		// (e.g. mj-column/mj-group dividing available width by sibling count) — mirrors
+		// JS's `nonRawSiblings = children.filter(child => !isRawElement(child)).length`.
+		$nonRawSiblingsCount = count(array_filter($children_elements, function($child_el){
+			return !$this->_isRawElementTag($child_el->get_root_name());
+		}));
 
 		if($children_elements){
 			// Recursively build child tag objects; each child knows the sibling count
 			$children = [];
 			foreach($children_elements as $child_el){
-				$children[] = $this->_buildTag($child_el, $child_context, $child_count);
+				$children[] = $this->_buildTag($child_el, $child_context, $nonRawSiblingsCount);
 			}
 			$tag_obj->props["children"] = $children;
 		}else{
