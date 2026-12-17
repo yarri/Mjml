@@ -1,6 +1,10 @@
 # Change Log
 All notable changes to Yarri\Mjml will be documented in this file.
 
+## [0.3.2] 2026-12-17
+
+* dfdd435 - Fix nonRawSiblings counting mj-raw as a column for width-splitting
+
 ## [0.3.1] 2026-12-17
 
 * f88f62c - Fix mj-style inline="inline" with malformed and raw content
